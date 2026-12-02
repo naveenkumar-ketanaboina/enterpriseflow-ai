@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, EF-001, "feature/**"]
+  pull_request:
+
+jobs:
+  structure:
+    name: Validate repository structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required directories
+        run: |
+          test -d backend/app
+          test -d backend/migrations
+          test -d backend/tests
+          test -d frontend/src
+          test -d frontend/tests
+          test -d infra
+          test -d docs
+
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    needs: structure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        if: hashFiles('backend/pyproject.toml', 'backend/requirements*.txt') != ''
+        working-directory: backend
+        run: |
+          if [ -f pyproject.toml ]; then pip install -e .; fi
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      - name: Run backend tests
+        if: hashFiles('backend/pyproject.toml', 'backend/requirements*.txt') != ''
+        working-directory: backend
+        run: pytest
+
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    needs: structure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm ci
+      - name: Run frontend checks
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm test -- --run
