@@ -10,6 +10,23 @@ infra-down:
 	docker compose down
 
 test:
-	@if [ -d backend/tests ]; then echo "Run backend tests from backend/"; fi
-	@if [ -d frontend/tests ]; then echo "Run frontend tests from frontend/"; fi
-
+	@set -eu; \
+	ran=0; \
+	if [ -f backend/pyproject.toml ] || [ -f backend/requirements.txt ]; then \
+		echo "Running backend tests..."; \
+		(cd backend && python -m pytest); \
+		ran=1; \
+	else \
+		echo "Backend tests: not configured yet (placeholder structure only)."; \
+	fi; \
+	if [ -f frontend/package.json ]; then \
+		echo "Running frontend tests..."; \
+		(cd frontend && npm test -- --run); \
+		ran=1; \
+	else \
+		echo "Frontend tests: not configured yet (placeholder structure only)."; \
+	fi; \
+	if [ "$$ran" -eq 0 ]; then \
+		echo "No test suite is configured; make test cannot report success." >&2; \
+		exit 1; \
+	fi
